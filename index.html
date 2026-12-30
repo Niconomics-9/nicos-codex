@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#202321">
+<link rel="preload" as="image" href="bahia.webp">
 <title>Nico's Codex — The learning hallway</title>
 <meta name="description" content="Walk through Nico's Codex: a growing hallway of free learning resources for AI, networking, and more.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -46,15 +47,25 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 .scene { position:relative; height:100dvh; overflow:hidden; perspective:var(--lens); touch-action:none; cursor:grab; background:#292620 }
 .world { position:absolute; inset:0; transform-style:preserve-3d }
 .plane { position:absolute; top:50%; left:50%; backface-visibility:hidden; pointer-events:none }
-.wall { width:600px; height:500px; margin:-250px -300px;
-  background:
-    linear-gradient(#13140f99,transparent 25%,transparent 84%,#14161177),
-    radial-gradient(ellipse at 50% 0%,#fff4c4aa,transparent 66%),
-    repeating-linear-gradient(90deg,#191c1922 0 2px,transparent 2px 150px),
-    linear-gradient(#393933 5%,#d9c8a6 5% 12%,#942f17 12% 14%,#caae8c 14% 65%,#efb72e 65% 68%,#18554c 68% 96%,#1d2624 96%);
-  border-inline:5px solid #423e32 }
-.wall:before { content:""; position:absolute; inset:88px 4% auto; height:64px;
- background:repeating-radial-gradient(circle at 50% 100%,#193d36 0 9px,#f2b82c 9px 18px,#b83416 18px 27px,#ffe9bd 27px 35px) 0 0/128px 64px }
+.wall {
+  width:601px; height:500px; margin:-250px -300.5px;
+  background:#152335;
+}
+/* At eye level the visible wall runs from -290 to +210.
+   A square panel extends just above the ceiling and below the floor. */
+.wall::before {
+  content:""; position:absolute; inset:-90px 0 auto; height:600px;
+  background-image:linear-gradient(#101724aa 8%,transparent 28% 69%,#10172499 90%),
+    url("bahia.webp");
+  background-size:100% 100%,300% 200%;
+  background-position:center,var(--panel);
+  background-repeat:no-repeat;
+}
+.wall::after {
+  content:""; position:absolute; inset:-40px 0 40px;
+  border-block:10px solid #222420;
+  box-shadow:inset 0 3px #d5943f,inset 0 -3px #d5943f;
+}
 .deck { width:600px; height:600px; margin:-300px;
  background:linear-gradient(90deg,#16171499,transparent 40% 60%,#16171499),
  repeating-linear-gradient(90deg,#252922 0 2px,transparent 2px 100px),
@@ -185,7 +196,10 @@ const intro = document.querySelector('.intro');
 const caption = document.querySelector('.caption');
 const replay = document.querySelector('#replay');
 const size = 600;
-const cycle = size * DOORS.length;
+// The mural sheet has three columns and two rows. Keep the wrap
+// aligned to both sequences as new doors are added.
+const panels = ['0% 0%', '50% 0%', '100% 0%', '0% 100%', '50% 100%', '100% 100%'];
+const cycle = size * DOORS.length * panels.length;
 const wrap = (n, length) => ((n % length) + length) % length;
 let position = 0, yaw = 0, ready = false, drag = null;
 let lens, frameId, pending = 0;
@@ -218,6 +232,12 @@ function render(approach = 0) {
     const z = position - n * size - size - approach;
     const {walls,link,floor,roof} = bay;
     const door = DOORS[wrap(n, DOORS.length)];
+    const panel = wrap(n, panels.length);
+    if (bay.panel !== panel) {
+      bay.panel = panel;
+      walls[0].style.setProperty('--panel', panels[panel]);
+      walls[1].style.setProperty('--panel', panels[(panel + 2) % panels.length]);
+    }
     if (bay.door !== door) {
       bay.door = door;
       link.href = door.href;
