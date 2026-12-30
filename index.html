@@ -8,7 +8,7 @@
 <meta name="description" content="Walk through Nico's Codex: a growing hallway of free learning resources for AI, networking, and more.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root {
   color-scheme: dark;
@@ -27,7 +27,7 @@
 }
 * { box-sizing: border-box; }
 html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
-body { min-width: 320px; color: var(--ink); background: var(--dark); }
+body {  color: var(--ink); background: var(--dark); }
 button, a { font: inherit; }
 a { color: inherit; text-decoration: none; }
 button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outline-offset: 4px; }
@@ -42,50 +42,33 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 .brand { display: inline-flex; align-items: center; gap: .7rem; font: 700 1.05rem/1 'Space Grotesk', sans-serif; letter-spacing: -.04em; }
 .brand-mark { display: grid; width: 32px; height: 32px; place-items: center; color: #202321; background: var(--yellow); border-radius: 8px 2px 8px 2px; font: 700 .8rem 'Space Grotesk',sans-serif; }
 .header-label { color: rgba(244,239,227,.62); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; }
-.scene { position: relative; width: 100%; height: 100dvh; min-height: 500px; overflow: hidden; perspective: 900px; perspective-origin: 50% 48%; touch-action: none; cursor: grab; }
-.scene.dragging { cursor: grabbing; }
-.hall-backdrop { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(ellipse at 50% 44%, #4d5048 0%, #30342f 29%, #202321 71%); }
-.hall-backdrop::before {
-  position: absolute; inset: 0; content: '';
-  background: linear-gradient(90deg, rgba(11,13,12,.8), transparent 19%, transparent 81%, rgba(11,13,12,.8)),
-    repeating-linear-gradient(90deg, transparent 0 18%, rgba(244,239,227,.07) 18.2% 18.35%, transparent 18.5% 36%);
-  opacity: .8;
-}
-.hall-backdrop::after {
-  position: absolute; left: 50%; top: 48%; width: min(58vw, 760px); height: min(58vw, 760px);
-  content: ''; transform: translate(-50%,-50%); border: 1px solid rgba(244,239,227,.08);
-  border-radius: 50%; box-shadow: 0 0 0 45px rgba(244,239,227,.025), 0 0 0 90px rgba(244,239,227,.02);
-}
-.floor {
-  position: absolute; left: -35%; right: -35%; bottom: -44%; height: 76%;
-  transform: perspective(700px) rotateX(63deg); transform-origin: top center;
-  background-color: #383a34;
-  background-image: repeating-linear-gradient(90deg, transparent 0 9.8%, rgba(231,217,187,.18) 10% 10.12%, transparent 10.3% 20%),
-    repeating-linear-gradient(0deg, transparent 0 72px, rgba(231,217,187,.16) 73px 75px, transparent 76px 145px),
-    linear-gradient(90deg, rgba(238,90,57,.55), transparent 18% 82%, rgba(25,108,81,.5));
-  box-shadow: 0 -15px 35px rgba(0,0,0,.2);
-}
-.ceiling {
-  position: absolute; inset: 70px 0 auto; height: 20%;
-  background: linear-gradient(180deg, rgba(9,10,9,.5), transparent),
-    repeating-linear-gradient(90deg, transparent 0 15%, rgba(244,239,227,.08) 15.1% 15.35%, transparent 15.5% 30%);
-  clip-path: polygon(0 0,100% 0,67% 100%,33% 100%);
-}
-.world {
-  position: absolute; inset: 0; transform-style: preserve-3d;
-  transform: rotateY(0deg) rotateX(0deg); transition: transform 120ms ease-out;
-  pointer-events: none;
-}
-.door {
-  --door-color: var(--yellow); --door-ink: #202321;
-  position: absolute; top: 51%; left: 50%;
-  display: block; width: clamp(210px, 27vw, 345px); height: clamp(310px, 48vh, 480px);
-  padding: 0; transform: translate(-50%,-50%) translateZ(calc(-1 * var(--depth))) rotateY(var(--face));
-  transform-origin: center; opacity: var(--alpha,1); pointer-events: auto;
-  transition: filter .2s ease, opacity .12s linear; filter: drop-shadow(0 20px 28px rgba(0,0,0,.36));
-}
-.door--left { margin-left: clamp(-450px,-29vw,-230px); --face: 12deg; }
-.door--right { margin-left: clamp(230px,29vw,450px); --face: -12deg; }
+
+.scene { position:relative; height:100dvh; overflow:hidden; perspective:var(--lens); touch-action:none; cursor:grab; background:#292620 }
+.world { position:absolute; inset:0; transform-style:preserve-3d }
+.plane { position:absolute; top:50%; left:50%; backface-visibility:hidden; pointer-events:none }
+.wall { width:600px; height:500px; margin:-250px -300px;
+  background:
+    linear-gradient(#13140f99,transparent 25%,transparent 84%,#14161177),
+    radial-gradient(ellipse at 50% 0%,#fff4c4aa,transparent 66%),
+    repeating-linear-gradient(90deg,#191c1922 0 2px,transparent 2px 150px),
+    linear-gradient(#393933 5%,#d9c8a6 5% 12%,#942f17 12% 14%,#caae8c 14% 65%,#efb72e 65% 68%,#18554c 68% 96%,#1d2624 96%);
+  border-inline:5px solid #423e32 }
+.wall:before { content:""; position:absolute; inset:88px 4% auto; height:64px;
+ background:repeating-radial-gradient(circle at 50% 100%,#193d36 0 9px,#f2b82c 9px 18px,#b83416 18px 27px,#ffe9bd 27px 35px) 0 0/128px 64px }
+.deck { width:600px; height:600px; margin:-300px;
+ background:linear-gradient(90deg,#16171499,transparent 40% 60%,#16171499),
+ repeating-linear-gradient(90deg,#252922 0 2px,transparent 2px 100px),
+ repeating-linear-gradient(#252922 0 2px,transparent 2px 100px),
+ linear-gradient(90deg,#625f54 15%,#e6ac37 15% 17%,#767060 17% 83%,#e6ac37 83% 85%,#625f54 85%) }
+.roof { background:repeating-linear-gradient(0deg,#161914 0 20px,transparent 20px 150px),repeating-linear-gradient(90deg,#3f4039 0 36px,#262823 36px 41px) }
+.roof:after { content:""; position:absolute; inset:45% 26%; background:#fff5cf; box-shadow:0 0 50px #ffd98999; border:6px solid #151811 }
+.door { position:absolute; bottom:0; left:50%; width:236px; height:360px; margin-left:-109px; pointer-events:auto; cursor:pointer;
+  opacity:0; transform:translateY(18px); 
+  --door-color:var(--yellow); --door-ink:#202321 }
+.arriving .door { transition:opacity .42s var(--delay),transform .42s var(--delay); opacity:1; transform:none }
+.ready .door { transition:none }
+.door-title { font-size:34px !important; overflow-wrap:anywhere }
+.door-frame { box-shadow:inset 0 0 0 4px #222,0 0 0 7px #24231e,12px 0 22px #16161188 !important }
 .door-frame {
   position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between;
   padding: 1.05rem 1.1rem 1.2rem; overflow: hidden; color: var(--door-ink);
@@ -118,67 +101,76 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 .door-bottom { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-top: .8rem; border-top: 1px solid currentColor; font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .door-knob { position: absolute; z-index: 2; top: 55%; right: 14%; width: 12px; height: 12px; background: var(--yellow); border: 2px solid rgba(20,20,18,.65); border-radius: 50%; }
 .door:hover .door-frame, .door:focus-visible .door-frame { filter: saturate(1.18) brightness(1.08); }
-.hall-sign {
-  position: absolute; z-index: 5; top: 94px; left: 50%; width: min(90%, 470px); padding: .7rem 1rem;
-  transform: translateX(-50%); color: #222421; text-align: center; background: var(--wall);
-  border: 1px solid rgba(0,0,0,.45); box-shadow: 6px 6px 0 rgba(0,0,0,.22);
+
+.intro { position:fixed; inset:0; z-index:40; width:100%; height:100%; max-width:none; max-height:none; padding:0; border:none; margin:0; background:#122e29; color:#ffedc9; overflow:auto }
+.poster { min-height:100%; display:grid; grid-template-columns:1fr min(72%,850px) 1fr; cursor:pointer }
+.poster:before,.poster:after { content:""; background:
+ radial-gradient(circle at 50% 50%,#151e1a 0 12%,transparent 12.5%),
+ repeating-radial-gradient(ellipse at 0 50%,#ffba24 0 9%,#ce4022 9% 18%,#152f29 18% 27%,#ffe7b8 27% 36%); background-size:100% clamp(100px,20vw,300px) }
+.poster:after { transform:rotate(180deg) }
+.print { padding:clamp(22px,5vw,70px); align-self:center }
+.print small,.caption { font:bold .85rem monospace; text-transform:uppercase; letter-spacing:.12em }
+.print small { display:block; color:#ffc348; border-bottom:2px solid; padding-bottom:12px }
+h1 { font:800 clamp(2rem,min(6vw,8vh),5.6rem)/.98 'Barlow Condensed',Impact,sans-serif; text-transform:uppercase; letter-spacing:-.025em; margin:.45em 0 }
+h1 span { color:#ffc348 }
+.print p { font-size:clamp(1rem,1.45vw,1.22rem); max-width:52ch; line-height:1.45; margin:.65em 0 }
+.print b { display:block; font:italic bold 1.45rem Georgia; margin:1rem 0 1.5rem }
+button,.door-index { color:var(--ink); background:#191e1c; border:1px solid #fff5; min-height:44px; cursor:pointer; padding:.65rem .9rem; font-weight:700 }
+.primary,.control--primary,.door-index { color:#171d18; background:#ffc348; border-color:#ffc348 }
+.primary { box-shadow:5px 5px #df4726; padding-inline:1.6rem }
+.hud { position:absolute; bottom:max(16px,env(safe-area-inset-bottom)); left:0; width:100%; display:grid; justify-items:center; gap:9px; pointer-events:none }
+.hud>* { pointer-events:auto }
+.controls { display:flex; gap:4px }
+.caption { margin:0; background:#161815e6; padding:.55rem; text-align:center; letter-spacing:.04em }
+.door-index { display:flex; align-items:center; gap:12px }
+.site-header { height:58px; background:#171d1aed }
+.site-header button { border:0; background:none }
+@media(max-width:650px){
+ .poster { grid-template-columns:6% 88% 6% }
+ .print { padding:1.2rem }
+ h1 { font-size:clamp(1.95rem,8vw,3.1rem) }
+ .control { padding:.45rem; font-size:.8rem }
+ .caption { font-size:.75rem }
 }
-.hall-sign strong { display: block; font: 700 .93rem 'Space Grotesk',sans-serif; letter-spacing: .03em; }
-.hall-sign span { display: block; margin-top: .2rem; font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; }
-.controls { position: absolute; z-index: 10; left: 50%; bottom: 1.2rem; display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; width: min(96%, 670px); transform: translateX(-50%); }
-.control {
-  min-height: 42px; padding: .55rem .82rem; color: var(--ink); background: rgba(31,34,31,.9);
-  border: 1px solid rgba(244,239,227,.38); border-radius: 3px; cursor: pointer; font-size: .78rem; font-weight: 700;
-  backdrop-filter: blur(8px); transition: background .15s ease, border-color .15s ease;
-}
-.control:hover { background: #343832; border-color: var(--yellow); }
-.control--primary { color: #1e211e; background: var(--yellow); border-color: var(--yellow); }
-.control--primary:hover { background: #ffda66; }
-.directions { position: absolute; z-index: 8; right: clamp(1rem, 3vw, 2.8rem); bottom: 1.65rem; color: rgba(244,239,227,.6); font-size: .68rem; line-height: 1.5; text-align: right; }
-.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-.door-index {
-  position: absolute; z-index: 9; left: 1rem; bottom: 1.55rem; color: rgba(244,239,227,.72);
-  font: 600 .75rem 'Space Grotesk',sans-serif; letter-spacing: .08em;
-}
-@media (max-width: 700px) {
-  .header-label { display: none; }
-  .scene { perspective: 700px; }
-  .door { width: 200px; height: min(42vh,340px); }
-  .door--left { margin-left: -210px; }
-  .door--right { margin-left: 210px; }
-  .hall-sign { top: 82px; }
-  .directions { display: none; }
-  .door-index { bottom: 5.2rem; }
-  .controls { bottom: .8rem; }
-  .control { min-height: 40px; padding: .48rem .65rem; font-size: .72rem; }
-}
-@media (prefers-reduced-motion: reduce) { *,*::before,*::after { transition-duration: .01ms !important; } }
+@media(max-height:480px){ .caption {display:none} .hud { display:flex; justify-content:center; flex-wrap:wrap; bottom:4px } }
+@media(prefers-reduced-motion:reduce){ .arriving .door { transition:none } }
 </style>
 </head>
 <body>
+<dialog class="intro" aria-labelledby="mission" aria-describedby="note">
+  <div class="poster">
+    <div class="print">
+      <small>Nico’s Codex &nbsp; / &nbsp; A note from Nico</small>
+      <h1 id="mission">Everything I wish someone had taught me, <span>organized in the order I wish I had learned it.</span></h1>
+      <div id="note">
+        <p>I built this place because learning shouldn't feel like figuring out what you don't know before you can even begin.</p>
+        <p>These are the resources, lessons, mistakes, and discoveries I wish I had access to earlier.</p>
+        <p>Take what you need. Go at your own pace. Come back whenever you're curious.</p>
+        <b>— Nico</b>
+      </div>
+      <button class="primary" autofocus>Enter the hallway</button>
+    </div>
+  </div>
+</dialog>
 <header class="site-header">
-  <a class="brand" href="./" aria-label="Nico's Codex home"><span class="brand-mark" aria-hidden="true">NC</span><span>Nico's Codex</span></a>
-  <span class="header-label">An open-ended learning hallway · 001</span>
+  <a class="brand" href="./"><span class="brand-mark">NC</span>Nico’s Codex</a>
+  <button id="replay">Read note</button>
 </header>
 <main>
-  <div id="scene" class="scene" role="region" tabindex="0" aria-label="Interactive hallway. Scroll or use arrow keys to walk; drag or use left and right to look around.">
-    <div class="hall-backdrop" aria-hidden="true"><div class="floor"></div><div class="ceiling"></div></div>
-    <div class="world" id="world"></div>
-    <div class="hall-sign" aria-hidden="true"><strong>THE LEARNING HALL</strong><span>Scroll to walk · Drag to look · Choose a door</span></div>
-    <div class="door-index" id="doorIndex" aria-live="polite">DOOR 01 / 03</div>
-    <p class="directions" aria-hidden="true">↑ ↓ WALK<br>← → TURN<br>DRAG TO LOOK</p>
+  <div id="scene" class="scene" tabindex="0" aria-label="Learning hallway" inert>
+    <div class="world" id="world" aria-hidden="true"></div>
+    <div class="hud">
+      <p class="caption" aria-live="polite">Opening the hallway…</p>
+      <a class="door-index" aria-live="polite" id="doorIndex" href="start-here.html">01 / Start here</a>
     <div class="controls" aria-label="Hallway controls">
       <button class="control" type="button" data-turn="-1" aria-label="Turn left">Turn left</button>
       <button class="control" type="button" data-move="-1" aria-label="Walk back">Back</button>
       <button class="control control--primary" type="button" data-move="1" aria-label="Walk forward">Walk forward</button>
       <button class="control" type="button" data-turn="1" aria-label="Turn right">Turn right</button>
     </div>
-    <nav class="visually-hidden" aria-label="All hallway doors">
-      <a href="start-here.html">Start here: AI learning path</a>
-      <a href="ai.html">AI knowledge base</a>
-      <a href="networking.html">Networking</a>
-    </nav>
+    </div>
   </div>
+  <noscript><nav style="position:fixed;top:40%;background:#111;padding:2rem"><a href="start-here.html">Start here</a> · <a href="ai.html">AI</a> · <a href="networking.html">Networking</a></nav></noscript>
 </main>
 <script>
 const DOORS = [
@@ -189,72 +181,145 @@ const DOORS = [
 const world = document.getElementById('world');
 const scene = document.getElementById('scene');
 const doorIndex = document.getElementById('doorIndex');
-const spacing = 760;
-const total = DOORS.length * spacing;
-let progress = 0;
-let yaw = 0;
-let drag = null;
-let raf = 0;
-const doors = DOORS.map((door, i) => {
+const intro = document.querySelector('.intro');
+const caption = document.querySelector('.caption');
+const replay = document.querySelector('#replay');
+const size = 600;
+const cycle = size * DOORS.length;
+const wrap = (n, length) => ((n % length) + length) % length;
+let position = 0, yaw = 0, ready = false, drag = null;
+let lens;
+function plane(type) {
+  const el = document.createElement('div');
+  el.className = 'plane ' + type;
+  world.append(el);
+  return el;
+}
+
+// Each bay contains one painted entrance and the opposite wall.
+// Recycle only the farthest bays, keeping both directions populated.
+const bays = Array.from({length: 17}, (_, i) => {
+  const walls = [plane('wall'), plane('wall')];
   const link = document.createElement('a');
-  link.className = 'door door--' + door.style + ' door--' + door.side;
-  link.href = door.href;
-  link.setAttribute('aria-label', door.title + ' — ' + door.label);
-  link.setAttribute('tabindex', '-1');
-  link.innerHTML = '<span class="door-frame"><span class="door-top"><span>' + door.label + '</span><span class="door-num">' + door.number + '</span></span><span class="door-title">' + door.title + '</span><span class="door-bottom"><span>Enter</span><span>Open door ↗</span></span><span class="door-knob"></span></span>';
-  world.appendChild(link);
-  return { node: link, offset: (i + 1) * spacing, index: i };
+  link.tabIndex = -1;
+  link.draggable = false;
+  return {slot:i-8, walls, link, floor:plane('deck'), roof:plane('deck roof')};
 });
 function render() {
-  raf = 0;
-  const compact = window.matchMedia('(max-width: 700px)').matches;
-  world.style.transform = 'rotateY(' + yaw + 'deg)';
-  doors.forEach(({ node, offset, index }) => {
-    let depth = (offset - progress) % total;
-    if (depth < 0) depth += total;
-    if (depth < 70) depth += total;
-    node.style.setProperty('--depth', depth + 'px');
-    node.style.setProperty('--alpha', Math.max(.25, 1 - depth / (total * 1.25)).toFixed(2));
-    node.style.setProperty('--face', (node.classList.contains('door--left') ? 12 : -12) - yaw * .18 + 'deg');
-    node.setAttribute('tabindex', depth < 520 && Math.abs(yaw) < 38 ? '0' : '-1');
-    if (depth < 520 && Math.abs(yaw) < 38) doorIndex.textContent = 'DOOR ' + String(index + 1).padStart(2,'0') + ' / ' + String(DOORS.length).padStart(2,'0');
-  });
+  world.style.transform = 'translateZ('+lens+'px) rotateY('+yaw+'deg)';
+  const nearest = Math.round(position / size);
+  const current = DOORS[wrap(nearest, DOORS.length)];
+  doorIndex.textContent = current.number + ' / ' + current.title;
+  doorIndex.href = current.href;
+  for (const bay of bays) {
+    const n = nearest + bay.slot;
+    const z = position - n * size - size;
+    const {walls,link,floor,roof} = bay;
+    const door = DOORS[wrap(n, DOORS.length)];
+    if (bay.door !== door) {
+      bay.door = door;
+      link.href = door.href;
+      link.className = 'door door--' + door.style;
+      link.style.setProperty('--delay', wrap(n, DOORS.length)*180+'ms');
+      link.innerHTML = '<span class="door-frame"><span class="door-top">'+door.label+
+        '<span class="door-num">'+door.number+'</span></span><span class="door-title">'+door.title+
+        '</span><span class="door-bottom">Enter</span><span class="door-knob"></span></span>';
+      walls[door.side === 'left' ? 0 : 1].append(link);
+    }
+    walls[0].style.transform = 'translate3d(-300px,0,'+z+'px) rotateY(90deg)';
+    walls[1].style.transform = 'translate3d(300px,0,'+z+'px) rotateY(-90deg)';
+    floor.style.transform = 'translate3d(0,210px,'+z+'px) rotateX(90deg)';
+    roof.style.transform = 'translate3d(0,-290px,'+z+'px) rotateX(-90deg)';
+    for (const surface of [...walls, floor, roof]) {
+      surface.style.filter = 'brightness('+Math.max(.12,1.12-Math.abs(z)/3800)+')';
+    }
+  }
 }
-function schedule() { if (!raf) raf = requestAnimationFrame(render); }
-function walk(amount) { progress = (progress + amount + total * 4) % total; schedule(); }
-function turn(amount) { yaw = Math.max(-48, Math.min(48, yaw + amount)); schedule(); }
-scene.addEventListener('wheel', event => {
-  event.preventDefault();
-  if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) turn(event.deltaX * .055);
-  else walk(event.deltaY * .85);
-}, { passive: false });
-scene.addEventListener('pointerdown', event => {
-  if (event.target.closest('a,button')) return;
-  drag = { x: event.clientX, y: event.clientY, moved: false };
-  scene.setPointerCapture(event.pointerId);
-  scene.classList.add('dragging');
+function resize() {
+  lens = Math.min(innerWidth*.78,innerHeight*.78);
+  scene.style.setProperty('--lens',lens+'px');
+  render();
+}
+function welcome() {
+  ready = false;
+  scene.inert = true;
+  scene.classList.remove('ready','arriving');
+  position = yaw = 0;
+  resize();
+  caption.textContent = 'Opening the hallway…';
+  // Commit the hidden door styles before starting a new reveal.
+  world.getBoundingClientRect();
+  intro.showModal();
+  intro.scrollTop = 0;
+}
+function enter() {
+  if (!intro.open) return;
+  intro.close();
+  replay.disabled = true;
+  scene.classList.add('arriving');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function unlock() {
+    scene.classList.add('ready');
+    scene.inert = false;
+    replay.disabled = false;
+    ready = true;
+    caption.textContent = 'Scroll to explore. Open any door. Drag to turn.';
+    scene.focus({preventScroll:true});
+  }
+  if (reduced) unlock();
+  else {
+    const animations = world.getAnimations({subtree:true});
+    Promise.allSettled(animations.map(animation => animation.finished)).then(unlock);
+  }
+}
+intro.addEventListener('click', () => {
+  if (!window.getSelection().toString()) enter();
 });
-scene.addEventListener('pointermove', event => {
-  if (!drag) return;
-  const dx = event.clientX - drag.x;
-  const dy = event.clientY - drag.y;
-  if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
-  turn(dx * .12);
-  walk(-dy * 1.1);
-  drag.x = event.clientX; drag.y = event.clientY;
+intro.querySelector('button').onclick = enter;
+intro.oncancel = e => { e.preventDefault(); enter(); };
+replay.onclick = welcome;
+function move(distance, angle) {
+  if (!ready) return;
+  position = wrap(position+distance,cycle);
+  yaw = wrap(yaw+angle,360);
+  render();
+}
+scene.addEventListener('wheel', e => {
+  if (e.ctrlKey) return;
+  e.preventDefault();
+  const scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? size : 1;
+  move(e.deltaY*scale, e.deltaX*scale*.12);
+}, {passive:false});
+let suppressClick = false;
+scene.onpointerdown = e => {
+  suppressClick = false;
+  if (!ready || !e.isPrimary || e.target.closest('.hud') || e.button !== 0) return;
+  drag = {x:e.clientX,y:e.clientY,id:e.pointerId};
+};
+scene.onpointermove = e => {
+  if (!drag || drag.id !== e.pointerId) return;
+  const dx = e.clientX-drag.x, dy = e.clientY-drag.y;
+  if (!suppressClick && Math.hypot(dx,dy)<6) return;
+  suppressClick = true;
+  scene.setPointerCapture(e.pointerId);
+  drag.x=e.clientX; drag.y=e.clientY;
+  move(-dy*1.8,-dx*.25);
+};
+scene.onpointerup = scene.onpointercancel = scene.onlostpointercapture = () => { drag=null; };
+scene.addEventListener('click', e => {
+  if (suppressClick && e.detail) e.preventDefault();
+  suppressClick = false;
+}, true);
+const keys = {ArrowUp:[100,0],ArrowDown:[-100,0],ArrowLeft:[0,-12],ArrowRight:[0,12]};
+document.addEventListener('keydown', e => {
+  if (!ready || !Object.hasOwn(keys,e.key) || e.altKey || e.metaKey) return;
+  e.preventDefault();
+  move(...keys[e.key]);
 });
-function endDrag() { drag = null; scene.classList.remove('dragging'); }
-scene.addEventListener('pointerup', endDrag);
-scene.addEventListener('pointercancel', endDrag);
-scene.addEventListener('keydown', event => {
-  if (event.target.closest('a,button')) return;
-  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); walk(event.key === 'ArrowDown' ? 110 : -110); }
-  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); turn(event.key === 'ArrowRight' ? 8 : -8); }
-});
-document.querySelectorAll('[data-move]').forEach(button => button.addEventListener('click', () => walk(Number(button.dataset.move) * 240)));
-document.querySelectorAll('[data-turn]').forEach(button => button.addEventListener('click', () => turn(Number(button.dataset.turn) * 14)));
-scene.tabIndex = 0;
-render();
+document.querySelectorAll('[data-move]').forEach(b => b.onclick = () => move(size*Number(b.dataset.move),0));
+document.querySelectorAll('[data-turn]').forEach(b => b.onclick = () => move(0,30*Number(b.dataset.turn)));
+window.addEventListener('resize',resize);
+welcome();
 </script>
 </body>
 </html>
