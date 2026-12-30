@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f4efe3">
+<title>Start Here — Nico's Codex</title>
+<meta name="description" content="A practical, beginner-friendly path through AI foundations, prompting, and building your first project.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root { color-scheme: light; --paper:#f4efe3; --ink:#202321; --muted:#65645d; --orange:#ed623d; --yellow:#f4c345; --green:#176b50; --blue:#315bc7; --line:#c9c1af; font-family:'DM Sans',sans-serif; -webkit-font-smoothing:antialiased; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); background:var(--paper); }
+a { color:inherit; text-decoration:none; }
+a:focus-visible { outline:3px solid var(--blue); outline-offset:4px; }
+.site-header { display:flex; align-items:center; justify-content:space-between; min-height:70px; padding:0 clamp(1rem,5vw,4rem); border-bottom:2px solid var(--ink); background:var(--paper); }
+.brand { font:700 1.05rem 'Space Grotesk',sans-serif; letter-spacing:-.04em; }
+.back { font-size:.78rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+main { width:min(100% - 2rem,1020px); margin:0 auto; }
+.hero { position:relative; display:grid; grid-template-columns:1fr minmax(130px, .38fr); gap:2rem; align-items:end; margin:2.1rem 0 2rem; padding:clamp(1.5rem,5vw,3.2rem); color:#f8f1df; background:#202321; border:2px solid #202321; box-shadow:10px 10px 0 var(--orange); overflow:hidden; }
+.hero::after { position:absolute; right:-3rem; top:-5rem; width:260px; height:260px; content:''; background:repeating-linear-gradient(135deg,var(--yellow) 0 9px,transparent 9px 22px); opacity:.78; transform:rotate(18deg); clip-path:polygon(50% 0,100% 30%,82% 100%,18% 100%,0 30%); }
+.hero-copy, .hero-stamp { position:relative; z-index:1; }
+.eyebrow { margin:0 0 .8rem; color:var(--yellow); font-size:.76rem; font-weight:700; letter-spacing:.15em; text-transform:uppercase; }
+h1 { max-width:700px; margin:0; font:700 clamp(3rem,8vw,6.7rem)/.88 'Space Grotesk',sans-serif; letter-spacing:-.09em; }
+.hero-copy p:last-child { max-width:560px; margin:1.1rem 0 0; color:rgba(248,241,223,.77); font-size:1rem; line-height:1.65; }
+.hero-stamp { justify-self:end; width:145px; padding:1rem; color:var(--ink); background:var(--yellow); border:2px solid var(--ink); transform:rotate(5deg); box-shadow:5px 5px 0 var(--green); font:700 .78rem/1.35 'Space Grotesk',sans-serif; text-transform:uppercase; }
+.hero-stamp strong { display:block; margin-top:.6rem; font-size:1.65rem; line-height:1; }
+.route-label { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin:3rem 0 1rem; padding-bottom:.7rem; border-bottom:2px solid var(--ink); }
+.route-label h2 { margin:0; font:700 1.4rem 'Space Grotesk',sans-serif; letter-spacing:-.04em; }
+.route-label span { color:var(--muted); font-size:.78rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
+.route { position:relative; display:grid; gap:0; margin:0 0 2.5rem; }
+.route::before { position:absolute; left:27px; top:28px; bottom:28px; width:3px; content:''; background:repeating-linear-gradient(to bottom,var(--green) 0 12px,transparent 12px 20px); }
+.step { position:relative; display:grid; grid-template-columns:56px minmax(0,1fr) auto; align-items:start; gap:1.1rem; padding:1.3rem 0; border-bottom:1px solid var(--line); }
+.step-number { position:relative; z-index:1; display:grid; width:56px; height:56px; place-items:center; color:var(--paper); background:var(--green); border:3px solid var(--paper); outline:2px solid var(--ink); border-radius:50%; font:700 1rem 'Space Grotesk',sans-serif; }
+.step:nth-child(2) .step-number { background:var(--orange); }
+.step:nth-child(3) .step-number { background:var(--blue); }
+.step-copy { padding-top:.2rem; }
+.step-kicker { margin:0 0 .35rem; color:var(--green); font-size:.7rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; }
+.step h3 { margin:0 0 .4rem; font:700 clamp(1.25rem,3vw,1.7rem)/1.1 'Space Grotesk',sans-serif; letter-spacing:-.04em; }
+.step p { max-width:590px; margin:0; color:var(--muted); font-size:.93rem; line-height:1.6; }
+.step-action { align-self:center; padding:.7rem .9rem; color:var(--paper); background:var(--ink); border:2px solid var(--ink); font-size:.78rem; font-weight:700; letter-spacing:.04em; white-space:nowrap; }
+.step-action:hover { color:var(--ink); background:var(--yellow); }
+.practice { display:grid; grid-template-columns:.35fr 1fr; gap:1.5rem; margin:2.4rem 0; padding:clamp(1.3rem,4vw,2rem); color:var(--ink); background:#e5dcc8; border:2px solid var(--ink); }
+.practice-tag { color:var(--orange); font-size:.72rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; }
+.practice h2 { margin:.35rem 0 .55rem; font:700 1.6rem 'Space Grotesk',sans-serif; letter-spacing:-.04em; }
+.practice p { margin:0; color:#57564f; line-height:1.6; }
+.prompt { margin-top:1rem; padding:1rem; color:#f8f1df; background:var(--ink); border-left:6px solid var(--yellow); font-size:.9rem; line-height:1.55; }
+.next { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin:2.5rem 0; padding:1.2rem 1.3rem; color:var(--ink); background:var(--yellow); border:2px solid var(--ink); box-shadow:6px 6px 0 var(--green); }
+.next strong { font:700 1.05rem 'Space Grotesk',sans-serif; }
+.next span { font-size:.84rem; font-weight:700; }
+.footer { display:flex; justify-content:space-between; gap:1rem; padding:1rem 0 2rem; border-top:2px solid var(--ink); color:var(--muted); font-size:.8rem; }
+@media (max-width:650px) {
+  .hero { grid-template-columns:1fr; gap:1.4rem; }
+  .hero-stamp { justify-self:start; width:auto; min-width:130px; }
+  .step { grid-template-columns:44px minmax(0,1fr); gap:.8rem; }
+  .step-number { width:44px; height:44px; }
+  .route::before { left:21px; }
+  .step-action { grid-column:2; justify-self:start; margin-top:.85rem; }
+  .practice { grid-template-columns:1fr; gap:.4rem; }
+  .route-label { align-items:flex-start; flex-direction:column; }
+  .footer { flex-direction:column; }
+}
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; transition-duration:.01ms !important; } }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="./">Nico's Codex</a>
+  <a class="back" href="./">← Back to the hall</a>
+</header>
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Door 01 · Your first route</p>
+      <h1>Start here.</h1>
+      <p>A short path from “what is AI?” to making something useful. Take one stop at a time. You don’t need to know how to code.</p>
+    </div>
+    <div class="hero-stamp">No gatekeeping<strong>01—03</strong>learn · try · build</div>
+  </section>
+  <div class="route-label"><h2>The first route</h2><span>3 stops · self-paced</span></div>
+  <section class="route" aria-label="Three step AI learning path">
+    <article class="step">
+      <span class="step-number">01</span>
+      <div class="step-copy">
+        <p class="step-kicker">Learn the ground floor</p>
+        <h3>Understand what AI can do</h3>
+        <p>Start with the first parts of Elements of AI. Build a plain-language mental model, notice where the system is useful, and where it can be wrong. The full course is estimated at 20–30 hours; take the first lesson and pause whenever you need.</p>
+      </div>
+      <a class="step-action" href="foundations.html">Open foundations ↗</a>
+    </article>
+    <article class="step">
+      <span class="step-number">02</span>
+      <div class="step-copy">
+        <p class="step-kicker">Give it a good brief</p>
+        <h3>Practice prompting and checking</h3>
+        <p>Learn to state a goal, add the context the model needs, and ask for a useful format. Try one real task, then verify an important claim before using the result.</p>
+      </div>
+      <a class="step-action" href="prompting.html">Learn prompting ↗</a>
+    </article>
+    <article class="step">
+      <span class="step-number">03</span>
+      <div class="step-copy">
+        <p class="step-kicker">Make a small thing</p>
+        <h3>Move from using AI to building</h3>
+        <p>Choose one tiny project: a useful page, a repeatable workflow, or a simple helper for a task you already do. Start with the beginner-friendly tools in the build collection; keep the scope small enough to finish.</p>
+      </div>
+      <a class="step-action" href="building.html">Explore building ↗</a>
+    </article>
+  </section>
+  <section class="practice" aria-labelledby="practice-title">
+    <div><span class="practice-tag">Try this now · 15 minutes</span></div>
+    <div>
+      <h2 id="practice-title">Your first useful prompt</h2>
+      <p>Pick a low-stakes task you already understand. Give the model a clear goal, the context, and the shape of the answer you want. Check the result against what you know; then revise one instruction and compare.</p>
+      <div class="prompt">“Help me [specific task]. Here’s the context: [what matters]. Give me [format/length]. If you’re unsure, say what you’d need to know.”</div>
+    </div>
+  </section>
+  <a class="next" href="ai.html"><strong>Want the full shelf?</strong><span>Browse the AI Knowledge Base ↗</span></a>
+  <footer class="footer"><span>Free resources · Learn at your own pace</span><a href="networking.html">Take the networking route ↗</a></footer>
+</main>
+</body>
+</html>
