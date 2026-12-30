@@ -161,9 +161,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
   <span class="header-label">An open-ended learning hallway · 001</span>
 </header>
 <main>
-  <div id="scene" class="scene" aria-label="Interactive hallway">
+  <div id="scene" class="scene" role="region" aria-label="Interactive hallway. Scroll or use arrow keys to walk; drag or use left and right to look around.">
     <div class="hall-backdrop" aria-hidden="true"><div class="floor"></div><div class="ceiling"></div></div>
-    <div class="world" id="world" aria-hidden="true"></div>
+    <div class="world" id="world"></div>
     <div class="hall-sign" aria-hidden="true"><strong>THE LEARNING HALL</strong><span>Scroll to walk · Drag to look · Choose a door</span></div>
     <div class="door-index" id="doorIndex" aria-live="polite">DOOR 01 / 03</div>
     <p class="directions" aria-hidden="true">↑ ↓ WALK<br>← → TURN<br>DRAG TO LOOK</p>
