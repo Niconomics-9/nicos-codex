@@ -62,11 +62,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
  linear-gradient(90deg,#625f54 15%,#e6ac37 15% 17%,#767060 17% 83%,#e6ac37 83% 85%,#625f54 85%) }
 .roof { background:repeating-linear-gradient(0deg,#161914 0 20px,transparent 20px 150px),repeating-linear-gradient(90deg,#3f4039 0 36px,#262823 36px 41px) }
 .roof:after { content:""; position:absolute; inset:45% 26%; background:#fff5cf; box-shadow:0 0 50px #ffd98999; border:6px solid #151811 }
-.door { position:absolute; bottom:0; left:50%; width:236px; height:360px; margin-left:-109px; pointer-events:auto; cursor:pointer;
-  opacity:0; transform:translateY(18px); 
+.door { position:absolute; top:50%; left:50%; width:236px; height:360px;
+  margin:-150px 0 0 -118px; pointer-events:auto; cursor:pointer;
   --door-color:var(--yellow); --door-ink:#202321 }
-.arriving .door { transition:opacity .42s var(--delay),transform .42s var(--delay); opacity:1; transform:none }
-.ready .door { transition:none }
+.scene:not(.arriving) .door, .scene:not(.ready) .hud { visibility:hidden }
+.door-frame { transform-origin:50% 100% }
 .door-title { font-size:34px !important; overflow-wrap:anywhere }
 .door-frame { box-shadow:inset 0 0 0 4px #222,0 0 0 7px #24231e,12px 0 22px #16161188 !important }
 .door-frame {
@@ -133,7 +133,7 @@ button,.door-index { color:var(--ink); background:#191e1c; border:1px solid #fff
  .caption { font-size:.75rem }
 }
 @media(max-height:480px){ .caption {display:none} .hud { display:flex; justify-content:center; flex-wrap:wrap; bottom:4px } }
-@media(prefers-reduced-motion:reduce){ .arriving .door { transition:none } }
+
 </style>
 </head>
 <body>
@@ -188,7 +188,8 @@ const size = 600;
 const cycle = size * DOORS.length;
 const wrap = (n, length) => ((n % length) + length) % length;
 let position = 0, yaw = 0, ready = false, drag = null;
-let lens;
+let lens, frameId, pending = 0;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function plane(type) {
   const el = document.createElement('div');
   el.className = 'plane ' + type;
@@ -203,9 +204,10 @@ const bays = Array.from({length: 17}, (_, i) => {
   const link = document.createElement('a');
   link.tabIndex = -1;
   link.draggable = false;
+  world.append(link);
   return {slot:i-8, walls, link, floor:plane('deck'), roof:plane('deck roof')};
 });
-function render() {
+function render(approach = 0) {
   world.style.transform = 'translateZ('+lens+'px) rotateY('+yaw+'deg)';
   const nearest = Math.round(position / size);
   const current = DOORS[wrap(nearest, DOORS.length)];
@@ -213,19 +215,26 @@ function render() {
   doorIndex.href = current.href;
   for (const bay of bays) {
     const n = nearest + bay.slot;
-    const z = position - n * size - size;
+    const z = position - n * size - size - approach;
     const {walls,link,floor,roof} = bay;
     const door = DOORS[wrap(n, DOORS.length)];
     if (bay.door !== door) {
       bay.door = door;
       link.href = door.href;
       link.className = 'door door--' + door.style;
-      link.style.setProperty('--delay', wrap(n, DOORS.length)*180+'ms');
       link.innerHTML = '<span class="door-frame"><span class="door-top">'+door.label+
         '<span class="door-num">'+door.number+'</span></span><span class="door-title">'+door.title+
         '</span><span class="door-bottom">Enter</span><span class="door-knob"></span></span>';
-      walls[door.side === 'left' ? 0 : 1].append(link);
     }
+    // Present the door nearly face-on down the hall. Pivot it flush
+    // with the wall as we pass, then show its front when looking back.
+    const side = door.side === 'left' ? -1 : 1;
+    const t = Math.min(1, Math.abs(z)/450);
+    const swing = 78 * t*t*(3-2*t);
+    const x = side * (292 - 118 * Math.sin(swing*Math.PI/180));
+    link.style.transform = 'translate3d('+x+'px,0,'+z+'px) rotateY('+
+      (-side * (90 + Math.sign(z)*swing))+'deg)';
+    link.style.filter = 'brightness('+Math.max(.2,1.24-Math.abs(z)/3500)+')';
     walls[0].style.transform = 'translate3d(-300px,0,'+z+'px) rotateY(90deg)';
     walls[1].style.transform = 'translate3d(300px,0,'+z+'px) rotateY(-90deg)';
     floor.style.transform = 'translate3d(0,210px,'+z+'px) rotateX(90deg)';
@@ -242,22 +251,31 @@ function resize() {
 }
 function welcome() {
   ready = false;
+  cancelAnimationFrame(frameId);
+  frameId = 0;
+  pending = 0;
+  drag = null;
   scene.inert = true;
   scene.classList.remove('ready','arriving');
   position = yaw = 0;
   resize();
   caption.textContent = 'Opening the hallway…';
-  // Commit the hidden door styles before starting a new reveal.
-  world.getBoundingClientRect();
   intro.showModal();
   intro.scrollTop = 0;
 }
-function enter() {
-  if (!intro.open) return;
-  intro.close();
+async function enter() {
+  if (!intro.open || replay.disabled) return;
   replay.disabled = true;
+  const reduced = reducedMotion.matches;
+  if (!reduced) {
+    const fade = intro.animate([{opacity:1},{opacity:0,transform:'scale(1.06)'}],
+      {duration:260, easing:'ease-in', fill:'forwards'});
+    await fade.finished.catch(() => {});
+    intro.close();
+    fade.cancel();
+  } else intro.close();
   scene.classList.add('arriving');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   function unlock() {
     scene.classList.add('ready');
     scene.inert = false;
@@ -266,11 +284,31 @@ function enter() {
     caption.textContent = 'Scroll to explore. Open any door. Drag to turn.';
     scene.focus({preventScroll:true});
   }
-  if (reduced) unlock();
-  else {
-    const animations = world.getAnimations({subtree:true});
-    Promise.allSettled(animations.map(animation => animation.finished)).then(unlock);
+  if (!reduced) {
+    // Only the entrance uses keyframes. Walking reuses these frames
+    // without restarting the reveal when the hall loops.
+    const pops = bays.map(({link,slot}) => {
+      const delay = 80 + Math.min(3, Math.max(0,slot))*145;
+      return link.firstElementChild.animate([
+        {opacity:0, transform:'translateY(32px) scale(.15)'},
+        {opacity:1, transform:'scale(1.08)', offset:.64},
+        {opacity:1, transform:'scale(.97)', offset:.85},
+        {opacity:1, transform:'scale(1)'}
+      ], {duration:520, delay, easing:'ease-out', fill:'backwards'}).finished;
+    });
+    const approach = new Promise(resolve => {
+      const start = performance.now();
+      function glide(now) {
+        const remaining = Math.max(0,Math.min(1,1-(now-start)/1050));
+        render(340 * remaining ** 3);
+        if (remaining) requestAnimationFrame(glide);
+        else resolve();
+      }
+      glide(start);
+    });
+    await Promise.allSettled([...pops,approach]);
   }
+  unlock();
 }
 intro.addEventListener('click', () => {
   if (!window.getSelection().toString()) enter();
@@ -280,15 +318,22 @@ intro.oncancel = e => { e.preventDefault(); enter(); };
 replay.onclick = welcome;
 function move(distance, angle) {
   if (!ready) return;
-  position = wrap(position+distance,cycle);
   yaw = wrap(yaw+angle,360);
+  pending += distance;
+  if (!frameId) frameId = requestAnimationFrame(advance);
+}
+function advance() {
+  const step = reducedMotion.matches || Math.abs(pending)<.5 ? pending : pending*.28;
+  position = wrap(position+step,cycle);
+  pending -= step;
   render();
+  frameId = pending ? requestAnimationFrame(advance) : 0;
 }
 scene.addEventListener('wheel', e => {
   if (e.ctrlKey) return;
   e.preventDefault();
   const scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? size : 1;
-  move(e.deltaY*scale, e.deltaX*scale*.12);
+  move(e.deltaY*scale*.85, e.deltaX*scale*.12);
 }, {passive:false});
 let suppressClick = false;
 scene.onpointerdown = e => {
@@ -303,7 +348,7 @@ scene.onpointermove = e => {
   suppressClick = true;
   scene.setPointerCapture(e.pointerId);
   drag.x=e.clientX; drag.y=e.clientY;
-  move(-dy*1.8,-dx*.25);
+  move(-dy*1.1,-dx*.25);
 };
 scene.onpointerup = scene.onpointercancel = scene.onlostpointercapture = () => { drag=null; };
 scene.addEventListener('click', e => {
@@ -316,7 +361,7 @@ document.addEventListener('keydown', e => {
   e.preventDefault();
   move(...keys[e.key]);
 });
-document.querySelectorAll('[data-move]').forEach(b => b.onclick = () => move(size*Number(b.dataset.move),0));
+document.querySelectorAll('[data-move]').forEach(b => b.onclick = () => move(240*Number(b.dataset.move),0));
 document.querySelectorAll('[data-turn]').forEach(b => b.onclick = () => move(0,30*Number(b.dataset.turn)));
 window.addEventListener('resize',resize);
 welcome();
