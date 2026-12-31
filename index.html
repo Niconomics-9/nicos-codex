@@ -43,7 +43,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 .brand-mark { display: grid; width: 32px; height: 32px; place-items: center; color: #202321; background: var(--yellow); border-radius: 8px 2px 8px 2px; font: 700 .8rem 'Space Grotesk',sans-serif; }
 .header-label { color: rgba(244,239,227,.62); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; }
 
-.scene { position:relative; height:100dvh; overflow:hidden; perspective:var(--lens); touch-action:none; cursor:grab; background:#292620 }
+.scene { position:relative; height:100vh; height:100dvh; overflow:hidden; perspective:var(--lens); touch-action:none; cursor:grab; background:#292620 }
 .world { position:absolute; inset:0; transform-style:preserve-3d }
 .plane { position:absolute; top:50%; left:50%; backface-visibility:hidden; pointer-events:none }
 .wall { width:600px; height:500px; margin:-250px -300px;
@@ -134,6 +134,16 @@ button,.door-index { color:var(--ink); background:#191e1c; border:1px solid #fff
 }
 @media(max-height:480px){ .caption {display:none} .hud { display:flex; justify-content:center; flex-wrap:wrap; bottom:4px } }
 
+.compact { perspective:none; background:linear-gradient(#34352f 50%,#6e6655 50%) }
+.compact canvas { position:absolute; inset:0; width:100%; height:100% }
+.compact .world { transform-style:flat; isolation:isolate }
+.compact .door-frame { filter:none; box-shadow:inset 0 0 0 3px #222 !important }
+.compact .door--start .door-frame::before { mix-blend-mode:normal; opacity:.24 }
+.compact .hud { z-index:1; bottom:max(12px,env(safe-area-inset-bottom)) }
+.compact .controls { flex-wrap:wrap; justify-content:center }
+@media (any-pointer:coarse), (max-width:800px) {
+  .site-header { backdrop-filter:none }
+}
 </style>
 </head>
 <body>
@@ -190,7 +200,70 @@ const wrap = (n, length) => ((n % length) + length) % length;
 let position = 0, yaw = 0, ready = false, drag = null;
 let lens, frameId, pending = 0;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+// Keep phone rendering in a single, bounded bitmap plus flat HTML links.
+// Pick once so rotating the device never rebuilds the scene mid-gesture.
+const mobile = matchMedia('(any-pointer: coarse), (max-width: 800px)').matches;
+let width, height, ctx;
+if (mobile) {
+  scene.classList.add('compact');
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden','true');
+  scene.prepend(canvas);
+  ctx = canvas.getContext('2d', {alpha:false});
+}
+
+// Project the two ends of a wall strip, clipping at the camera before
+// dividing by depth. The connected floor and ceiling share those edges.
+function paintBay(z, sin, cos) {
+  if (!ctx) return;
+  for (const side of [-300,300]) {
+    const a = {x:side*cos+(z-300)*sin, d:side*sin-(z-300)*cos};
+    const b = {x:side*cos+(z+300)*sin, d:side*sin-(z+300)*cos};
+    const near = 24;
+    if (a.d <= near && b.d <= near) continue;
+    const [front,back] = a.d < b.d ? [a,b] : [b,a];
+    if (front.d < near) {
+      front.x += (back.x-front.x)*(near-front.d)/(back.d-front.d);
+      front.d = near;
+    }
+    const u = lens/a.d, v = lens/b.d;
+    const left = a.x*u, right = b.x*v;
+    if (Math.min(left,right)>width/2 || Math.max(left,right)<-width/2) continue;
+    function band(top, bottom, color) {
+      ctx.beginPath();
+      ctx.moveTo(left,top*u); ctx.lineTo(right,top*v);
+      ctx.lineTo(right,bottom*v); ctx.lineTo(left,bottom*u);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+    band(-290,210,'#ccb38c');
+    band(-290,-249,'#262923');
+    band(-233,-211,'#b44221');
+    band(56,210,'#18554c');
+    band(56,68,'#efb72e');
+    band(189,210,'#1d2624');
+    band(-290,210,'rgba(10,16,20,'+Math.min(.86,Math.abs(z)/2800)+')');
+    ctx.strokeStyle = '#292c27';
+    ctx.lineWidth = Math.max(1,6*u);
+    ctx.beginPath(); ctx.moveTo(left,-290*u); ctx.lineTo(left,210*u); ctx.stroke();
+  }
+}
+
+function projectDoor(link,x,z,sin,cos) {
+  const depth = x*sin-z*cos;
+  const lateral = x*cos+z*sin;
+  const scale = Math.min(lens/Math.max(1,depth),width/255,height/475);
+  const offset = lateral*lens/Math.max(1,depth);
+  link.hidden = depth < 30 || Math.abs(offset)>width/2+125*scale;
+  if (link.hidden) return;
+  link.style.transform = 'translate('+offset+'px,'+(30*scale-30)+'px) scale('+scale+')';
+  link.style.zIndex = Math.round(5000-depth);
+  link.style.opacity = Math.max(.25,Math.min(1,1.28-depth/2600));
+}
+
 function plane(type) {
+  if (mobile) return null;
   const el = document.createElement('div');
   el.className = 'plane ' + type;
   world.append(el);
@@ -199,16 +272,25 @@ function plane(type) {
 
 // Each bay contains one painted entrance and the opposite wall.
 // Recycle only the farthest bays, keeping both directions populated.
-const bays = Array.from({length: 17}, (_, i) => {
+const radius = mobile ? 4 : 8;
+const bays = Array.from({length: radius*2+1}, (_, i) => {
   const walls = [plane('wall'), plane('wall')];
   const link = document.createElement('a');
   link.tabIndex = -1;
   link.draggable = false;
   world.append(link);
-  return {slot:i-8, walls, link, floor:plane('deck'), roof:plane('deck roof')};
+  return {slot:i-radius, walls, link, floor:plane('deck'), roof:plane('deck roof')};
 });
 function render(approach = 0) {
-  world.style.transform = 'translateZ('+lens+'px) rotateY('+yaw+'deg)';
+  const radians = yaw*Math.PI/180;
+  const sin = Math.sin(radians), cos = Math.cos(radians);
+  if (mobile && ctx) {
+    ctx.fillStyle = '#34352f';
+    ctx.fillRect(-width/2,-height/2,width,height/2+1);
+    ctx.fillStyle = '#6e6655';
+    ctx.fillRect(-width/2,0,width,height/2);
+  }
+  if (!mobile) world.style.transform = 'translateZ('+lens+'px) rotateY('+yaw+'deg)';
   const nearest = Math.round(position / size);
   const current = DOORS[wrap(nearest, DOORS.length)];
   doorIndex.textContent = current.number + ' / ' + current.title;
@@ -232,6 +314,11 @@ function render(approach = 0) {
     const t = Math.min(1, Math.abs(z)/450);
     const swing = 78 * t*t*(3-2*t);
     const x = side * (292 - 118 * Math.sin(swing*Math.PI/180));
+    if (mobile) {
+      paintBay(z,sin,cos);
+      projectDoor(link,x,z,sin,cos);
+      continue;
+    }
     link.style.transform = 'translate3d('+x+'px,0,'+z+'px) rotateY('+
       (-side * (90 + Math.sign(z)*swing))+'deg)';
     link.style.filter = 'brightness('+Math.max(.2,1.24-Math.abs(z)/3500)+')';
@@ -245,7 +332,15 @@ function render(approach = 0) {
   }
 }
 function resize() {
-  lens = Math.min(innerWidth*.78,innerHeight*.78);
+  width = scene.clientWidth;
+  height = scene.clientHeight;
+  lens = Math.min(width*.78,height*.78);
+  if (ctx) {
+    const ratio = Math.min(devicePixelRatio || 1,1.5,Math.sqrt(1500000/(width*height)));
+    ctx.canvas.width = Math.round(width*ratio);
+    ctx.canvas.height = Math.round(height*ratio);
+    ctx.setTransform(ratio,0,0,ratio,ctx.canvas.width/2,ctx.canvas.height/2);
+  }
   scene.style.setProperty('--lens',lens+'px');
   render();
 }
@@ -266,52 +361,60 @@ function welcome() {
 async function enter() {
   if (!intro.open || replay.disabled) return;
   replay.disabled = true;
-  const reduced = reducedMotion.matches;
-  if (!reduced) {
-    const fade = intro.animate([{opacity:1},{opacity:0,transform:'scale(1.06)'}],
-      {duration:260, easing:'ease-in', fill:'forwards'});
-    await fade.finished.catch(() => {});
-    intro.close();
-    fade.cancel();
-  } else intro.close();
-  scene.classList.add('arriving');
+  const reduced = reducedMotion.matches || !intro.animate;
+  let fade;
+  try {
+    if (!reduced) {
+      fade = intro.animate([{opacity:1},{opacity:0}],
+        {duration:260, easing:'ease-in', fill:'forwards'});
+      await fade.finished;
+      intro.close();
+      fade.cancel();
+      fade = null;
+    } else intro.close();
+    scene.classList.add('arriving');
 
-  function unlock() {
-    scene.classList.add('ready');
+    if (!reduced) {
+      // Only the entrance uses keyframes. Walking reuses these frames
+      // without restarting the reveal when the hall loops.
+      const pops = bays.filter(({slot}) => !mobile || (slot >= 0 && slot < 3)).map(({link,slot}) => {
+        const delay = 80 + Math.min(3, Math.max(0,slot))*145;
+        return link.firstElementChild.animate([
+          {opacity:0, transform:'translateY(32px) scale(.15)'},
+          {opacity:1, transform:'scale(1.08)', offset:.64},
+          {opacity:1, transform:'scale(.97)', offset:.85},
+          {opacity:1, transform:'scale(1)'}
+        ], {duration:520, delay, easing:'ease-out', fill:'backwards'}).finished;
+      });
+      const approach = new Promise((resolve, reject) => {
+        const start = performance.now();
+        function glide(now) {
+          if (ready) return resolve();
+          const remaining = Math.max(0,Math.min(1,1-(now-start)/1050));
+          try { render(340 * remaining ** 3); }
+          catch (error) { reject(error); return; }
+          if (remaining) requestAnimationFrame(glide);
+          else resolve();
+        }
+        glide(start);
+      });
+      await Promise.all([...pops,approach]);
+    }
+  } catch (error) {
+    console.warn('Skipping hallway animation',error);
+  } finally {
+    if (intro.open) intro.close();
+    if (fade) fade.cancel();
+    scene.classList.add('arriving','ready');
     scene.inert = false;
     replay.disabled = false;
     ready = true;
     caption.textContent = 'Scroll to explore. Open any door. Drag to turn.';
     scene.focus({preventScroll:true});
   }
-  if (!reduced) {
-    // Only the entrance uses keyframes. Walking reuses these frames
-    // without restarting the reveal when the hall loops.
-    const pops = bays.map(({link,slot}) => {
-      const delay = 80 + Math.min(3, Math.max(0,slot))*145;
-      return link.firstElementChild.animate([
-        {opacity:0, transform:'translateY(32px) scale(.15)'},
-        {opacity:1, transform:'scale(1.08)', offset:.64},
-        {opacity:1, transform:'scale(.97)', offset:.85},
-        {opacity:1, transform:'scale(1)'}
-      ], {duration:520, delay, easing:'ease-out', fill:'backwards'}).finished;
-    });
-    const approach = new Promise(resolve => {
-      const start = performance.now();
-      function glide(now) {
-        const remaining = Math.max(0,Math.min(1,1-(now-start)/1050));
-        render(340 * remaining ** 3);
-        if (remaining) requestAnimationFrame(glide);
-        else resolve();
-      }
-      glide(start);
-    });
-    await Promise.allSettled([...pops,approach]);
-  }
-  unlock();
 }
 intro.addEventListener('click', () => {
-  if (!window.getSelection().toString()) enter();
+  if (!String(window.getSelection() || "")) enter();
 });
 intro.querySelector('button').onclick = enter;
 intro.oncancel = e => { e.preventDefault(); enter(); };
