@@ -46,15 +46,37 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 .scene { position:relative; height:100dvh; overflow:hidden; perspective:var(--lens); touch-action:none; cursor:grab; background:#292620 }
 .world { position:absolute; inset:0; transform-style:preserve-3d }
 .plane { position:absolute; top:50%; left:50%; backface-visibility:hidden; pointer-events:none }
-.wall { width:600px; height:500px; margin:-250px -300px;
-  background:
-    linear-gradient(#13140f99,transparent 25%,transparent 84%,#14161177),
-    radial-gradient(ellipse at 50% 0%,#fff4c4aa,transparent 66%),
-    repeating-linear-gradient(90deg,#191c1922 0 2px,transparent 2px 150px),
-    linear-gradient(#393933 5%,#d9c8a6 5% 12%,#942f17 12% 14%,#caae8c 14% 65%,#efb72e 65% 68%,#18554c 68% 96%,#1d2624 96%);
-  border-inline:5px solid #423e32 }
-.wall:before { content:""; position:absolute; inset:88px 4% auto; height:64px;
- background:repeating-radial-gradient(circle at 50% 100%,#193d36 0 9px,#f2b82c 9px 18px,#b83416 18px 27px,#ffe9bd 27px 35px) 0 0/128px 64px }
+/* Each three-bay stretch shares one continuous crop. Keep the source
+   URLs together so the stock preview can be swapped for licensed art. */
+.world {
+  --carnival: url("https://www.shutterstock.com/shutterstock/photos/2144594569/display_1500/stock-vector-abstract-brazil-carnival-art-brazilian-flag-colors-artwork-vector-art-2144594569.jpg");
+  --ink: url("https://www.pngkey.com/png/detail/76-768324_final-fantasy-x-logo-png-final-fantasy-x.png");
+}
+.wall {
+  width:601px; height:500px; margin:-250px -300.5px;
+  background:#194778;
+  overflow:hidden;
+}
+.wall::before, .wall::after {
+  content:""; position:absolute; inset:-40px 0 40px;
+}
+.wall::before {
+  /* Three 600px windows on the same two images. The lower sweep
+     and upper flourishes occupy separate runs of wall. */
+  background-image:var(--ink),var(--carnival);
+  background-size:2400px auto, 1800px auto;
+  background-position:calc(var(--offset) - 300px) var(--brush-y),
+                      var(--offset) var(--print-y);
+  background-repeat:no-repeat;
+  background-blend-mode:multiply;
+  filter:saturate(1.18) brightness(1.23);
+  transform:scaleX(var(--direction));
+}
+.wall::after {
+  background:linear-gradient(#101a36aa,transparent 19% 78%,#0a132888);
+  border-block:9px solid #20241f;
+  box-shadow:inset 0 3px #d5943f,inset 0 -3px #d5943f;
+}
 .deck { width:600px; height:600px; margin:-300px;
  background:linear-gradient(90deg,#16171499,transparent 40% 60%,#16171499),
  repeating-linear-gradient(90deg,#252922 0 2px,transparent 2px 100px),
@@ -185,7 +207,19 @@ const intro = document.querySelector('.intro');
 const caption = document.querySelector('.caption');
 const replay = document.querySelector('#replay');
 const size = 600;
-const cycle = size * DOORS.length;
+// Mirror the next run at the join. The right wall faces the other
+// way, so its local horizontal coordinates run in reverse.
+const muralLength = 6;
+const cycle = size * DOORS.length * muralLength;
+function placeMural(wall, index) {
+  const step = wrap(index, muralLength);
+  const reverse = step >= 3;
+  const column = reverse ? 5-step : step;
+  wall.style.setProperty('--offset', -column * size + 'px');
+  wall.style.setProperty('--direction', reverse ? -1 : 1);
+  wall.style.setProperty('--brush-y', reverse ? '-80px' : '-1060px');
+  wall.style.setProperty('--print-y', reverse ? '25%' : '72%');
+}
 const wrap = (n, length) => ((n % length) + length) % length;
 let position = 0, yaw = 0, ready = false, drag = null;
 let lens, frameId, pending = 0;
@@ -218,6 +252,11 @@ function render(approach = 0) {
     const z = position - n * size - size - approach;
     const {walls,link,floor,roof} = bay;
     const door = DOORS[wrap(n, DOORS.length)];
+    if (bay.mural !== n) {
+      bay.mural = n;
+      placeMural(walls[0], n);
+      placeMural(walls[1], 4-n);
+    }
     if (bay.door !== door) {
       bay.door = door;
       link.href = door.href;
